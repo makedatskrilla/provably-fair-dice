@@ -1,0 +1,13 @@
+check,passed,total
+bets in capture,6700,6700
+distinct server seeds used by bets,134,134
+server seed hash matches revealed seed,6700,6700
+roll recomputed exactly,6700,6700
+win or loss matches,6700,6700
+multiplier matches to 18 decimals,6700,6700
+payout matches to 18 decimals,6700,6700
+recorded wins,2519,6700
+"captured rolls, chi square over 10 bands (df 9) = 9.56, p = 0.388",,
+"demo seed, 1,000,000 rolls, chi square over 100 bands (df 99) = 115.83, p = 0.119",,
+demo seed mean roll = 50.0012 (fair value 50.0000),,
+chunk rejection chance per draw = 7843/2^32 = 1.826e-06,,

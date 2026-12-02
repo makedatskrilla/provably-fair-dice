@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://makedatskrilla.github.io/provably-fair-dice/sitemap.xml

@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Provably Fair Dice: How to Verify a Roll, Checked on 6,700 Real Bets</title>
+  <meta name="description" content="How a provably fair dice roll is built from a server seed, client seed and nonce, with a short Python verifier that reproduces 6,700 of 6,700 recorded casino rolls. Open data and code.">
+  <meta name="robots" content="index,follow">
+  <link rel="canonical" href="https://makedatskrilla.github.io/provably-fair-dice/">
+  <style>
+:root {
+  --bg: #f3efe6;
+  --paper: #fbf8f1;
+  --ink: #1e1a14;
+  --muted: #5b564c;
+  --line: #d7d0c2;
+  --accent: #1f4a43;
+  --link: #1a4d6e;
+  --th: #ece6d8;
+  --band: #e7f0ed;
+}
+* { box-sizing: border-box; }
+html { font-size: 18px; scroll-behavior: smooth; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  line-height: 1.55;
+}
+a { color: var(--link); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+a:hover { color: var(--accent); }
+.wrap { max-width: 960px; margin: 0 auto; padding: 0 1.25rem 4rem; }
+header.hero {
+  padding: 2.4rem 0 1.4rem;
+  border-bottom: 1px solid var(--line);
+}
+p.kicker {
+  margin: 0 0 0.6rem;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  font-size: 0.72rem;
+  color: var(--accent);
+  font-weight: 700;
+}
+h1, h2, h3 {
+  font-family: Georgia, "Iowan Old Style", "Palatino Linotype", Palatino, "Times New Roman", serif;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--ink);
+}
+h1 { font-size: clamp(2rem, 4vw, 2.8rem); margin: 0 0 0.6rem; }
+h2 { font-size: 1.6rem; margin: 2.4rem 0 0.8rem; }
+h3 { font-size: 1.2rem; margin: 1.6rem 0 0.5rem; }
+.lede { font-size: 1.08rem; max-width: 42rem; margin: 0 0 1rem; }
+.meta {
+  display: flex; flex-wrap: wrap; gap: 0.5rem 1rem;
+  color: var(--muted); font-size: 0.9rem; margin: 0;
+}
+.meta a { color: inherit; }
+nav.toc {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  padding: 1rem 1.2rem;
+  margin: 1.6rem 0 0;
+}
+nav.toc h2 { margin: 0 0 0.5rem; font-size: 1.05rem; }
+nav.toc ol { margin: 0; padding-left: 1.2rem; }
+nav.toc li { margin: 0.2rem 0; }
+section p { max-width: 42.5rem; }
+.note, .callout {
+  max-width: 42.5rem;
+  border-left: 3px solid var(--accent);
+  padding: 0.2rem 0 0.2rem 1rem;
+  margin: 1rem 0 1.2rem;
+  color: var(--ink);
+}
+.table-wrap {
+  overflow-x: auto;
+  margin: 1rem 0 1.4rem;
+  background: var(--paper);
+  border: 1px solid var(--line);
+}
+table { border-collapse: collapse; width: 100%; min-width: 640px; font-size: 0.92rem; }
+caption {
+  text-align: left; font-weight: 600; padding: 0.8rem 0.9rem 0.4rem;
+  font-family: Georgia, "Times New Roman", serif; font-size: 1rem;
+  caption-side: top;
+}
+th, td { padding: 0.55rem 0.8rem; border-top: 1px solid var(--line); vertical-align: top; text-align: left; }
+thead th { background: var(--th); border-top: 0; font-size: 0.8rem; letter-spacing: 0.02em; text-transform: uppercase; }
+tbody th { font-weight: 600; min-width: 16rem; }
+.game { display: block; }
+.variant { display: block; font-weight: 400; color: var(--muted); font-size: 0.86rem; padding-top: 0.15rem; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: nowrap; }
+tbody tr:nth-child(even) { background: #f3eee4; }
+.sources { list-style: none; padding: 0; }
+.sources li { margin: 0 0 0.7rem; max-width: 45rem; padding-left: 1.6rem; position: relative; }
+.sources li span.n { position: absolute; left: 0; color: var(--muted); font-variant-numeric: tabular-nums; }
+footer {
+  margin-top: 3rem; padding-top: 1.2rem; border-top: 1px solid var(--line);
+  color: var(--muted); font-size: 0.9rem;
+}
+footer p { max-width: 42.5rem; }
+code, .file { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.88em; }
+@media (max-width: 640px) {
+  html { font-size: 17px; }
+  .wrap { padding: 0 0.9rem 3rem; }
+  table { font-size: 0.86rem; }
+  tbody th { min-width: 14rem; }
+}
+@media print {
+  body { background: #fff; }
+  a { color: inherit; text-decoration: none; }
+  nav.toc { break-after: avoid; }
+  .table-wrap { border: 1px solid #ccc; }
+}
+.cards { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: nowrap; }
+.red { color: #a3312a; }
+
+pre { background: var(--paper); border: 1px solid var(--line); padding: 0.9rem 1rem; overflow-x: auto; font-size: 0.82rem; line-height: 1.45; max-width: 100%; }
+td.hash { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.8rem; word-break: break-all; }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="hero">
+      <p class="kicker">Open data project</p>
+      <h1>Provably fair dice: verify a roll yourself</h1>
+      <p class="lede">"Provably fair" is a claim you can check with a short Python script. This page shows how a dice roll is built from a server seed, a client seed and a nonce, then runs that recipe over 6,700 real recorded bets from the crypto casino Duel. Every roll, win flag, multiplier and payout comes out exactly as recorded. Change one character of any input and nothing matches.</p>
+      <p class="meta"><span>Last computed 2 December 2026</span><a href="data/bets.csv">bets.csv</a><a href="data/verification-summary.csv">verification-summary.csv</a><a href="data/tamper-test.csv">tamper-test.csv</a><a href="code/pfdice.py">pfdice.py</a><a href="https://github.com/makedatskrilla/provably-fair-dice">Source on GitHub</a></p>
+      <nav class="toc">
+        <h2>Contents</h2>
+        <ol>
+          <li><a href="#how">How a provably fair roll is built</a></li>
+          <li><a href="#example">One roll, step by step</a></li>
+          <li><a href="#results">6,700 recorded rolls, recomputed</a></li>
+          <li><a href="#tamper">What happens when one input changes</a></li>
+          <li><a href="#uniform">Are the rolls evenly spread?</a></li>
+          <li><a href="#odds">Win chance and multiplier</a></li>
+          <li><a href="#limits">What this proves and what it does not</a></li>
+          <li><a href="#sources">Files, sources and related data</a></li>
+        </ol>
+      </nav>
+    </header>
+
+    <section id="how">
+      <h2>How a provably fair roll is built</h2>
+      <p>The casino picks a secret server seed and shows you its SHA-256 hash before you bet. You supply a client seed. A nonce counts your bets from 0. Duel's own fairness page puts it like this: "We then send you the hex-encoded SHA-256 hash of our server seed before you place your bets, to prove we won't change our minds." The result is described as "Server seed + Client seed + Nonce".</p>
+      <p>The page does not spell out how those three are combined. ProvablyFair.org worked it out by testing the standard candidates against the recorded bets, and published the result as a clean room specification. Only one combination fits all 6,700 bets:</p>
+      <pre>commitment = SHA-256( bytes.fromhex(server_seed) )
+digest     = HMAC-SHA256( key = bytes.fromhex(server_seed),
+                          message = client_seed + ":" + nonce )
+v          = first 4 bytes of digest as a big endian 32 bit integer
+roll       = v mod 10001          (redraw from the next 4 bytes if v &gt;= 4,294,959,453)
+display    = roll / 100           (0.00 to 100.00)</pre>
+      <p>The redraw limit 4,294,959,453 is 10,001 times 429,453, the largest whole number of 10,001 wide ranges that fits in 32 bits. That makes every roll from 0 to 10,000 exactly equally likely. A redraw happens on 7,843 of 2<sup>32</sup> values, about 1.8 times in a million rolls, and none of the 6,700 recorded bets needed one.</p>
+      <p>Roll over wins when the roll is strictly greater than the target, so a roll equal to the target loses. The capture has one such tie, bet 50147522, target 46.14, roll 46.14, recorded as a loss.</p>
+    </section>
+
+    <section id="example">
+      <h2>One roll, step by step</h2>
+      <p>Bet 50120986 is the first bet in the capture. The server seed below was revealed after the seed pair was rotated, and the hash was shown before the bet.</p>
+      <pre>import hashlib, hmac
+
+server_seed = "528555039caf67c0219c9537cf6626c63cb0bfa384b72571410e522773270eb5"
+client_seed = "bRNvtSn0hp2uVFRe"
+nonce = 0
+
+print(hashlib.sha256(bytes.fromhex(server_seed)).hexdigest())
+# 91afc2eb50c2c801865a533f7b2a3177fc46bda00fcb500bd290ff73f09e1832  (the hash shown before the bet)
+
+d = hmac.new(bytes.fromhex(server_seed), f"{client_seed}:{nonce}".encode(), hashlib.sha256).digest()
+v = int.from_bytes(d[:4], "big")    # 2446028812
+print(v % 10001 / 100)              # 42.34</pre>
+      <p>The bet was roll over 93.13. The roll is 42.34, so it lost, which is what the casino recorded. The full verifier with win, multiplier and payout checks is <a href="code/pfdice.py">code/pfdice.py</a>.</p>
+    </section>
+
+    <section id="results">
+      <h2>6,700 recorded rolls, recomputed</h2>
+      <p>The bets come from a capture made by ProvablyFair.org on 11 April 2026 for its audit of Duel Dice. It holds the request and response of every bet plus every seed record, including the revealed server seeds. The capture is published under the MIT license and this project uses it unchanged.</p>
+      <div class="table-wrap">
+        <table>
+          <caption>Verification results</caption>
+          <thead><tr><th>Check</th><th class="num">Passed</th><th class="num">Bets</th></tr></thead>
+          <tbody>
+<tr><th>Hash shown before the bet matches the revealed server seed</th><td class="num">6,700</td><td class="num">6,700</td></tr>
+<tr><th>Roll recomputed exactly</th><td class="num">6,700</td><td class="num">6,700</td></tr>
+<tr><th>Win or loss matches</th><td class="num">6,700</td><td class="num">6,700</td></tr>
+<tr><th>Multiplier matches to 18 decimals</th><td class="num">6,700</td><td class="num">6,700</td></tr>
+<tr><th>Payout matches to 18 decimals</th><td class="num">6,700</td><td class="num">6,700</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>The bets use 134 different server seeds, all 64 hex characters, and 2,519 of them were wins. According to the audit, the ProvablyFair.org verifier and the verify code Duel publishes on its own fairness page give the same 6,700 rolls, so three separate implementations agree.</p>
+    </section>
+
+    <section id="tamper">
+      <h2>What happens when one input changes</h2>
+      <p>A verifier that matches everything would be useless. So the same 6,700 bets were run again with one input changed. With 10,001 possible rolls, a random guess matches about 0.67 bets out of 6,700.</p>
+      <div class="table-wrap">
+        <table>
+          <caption>Rolls that still match the record</caption>
+          <thead><tr><th>Inputs used</th><th class="num">Matching</th><th class="num">Bets</th></tr></thead>
+          <tbody>
+<tr><th>Original inputs</th><td class="num">6,700</td><td class="num">6,700</td></tr>
+<tr><th>Client seed, last character changed</th><td class="num">0</td><td class="num">6,700</td></tr>
+<tr><th>Nonce plus one</th><td class="num">0</td><td class="num">6,700</td></tr>
+<tr><th>Server seed, last hex digit changed</th><td class="num">0</td><td class="num">6,700</td></tr>
+<tr><th>Plain SHA-256 instead of HMAC</th><td class="num">0</td><td class="num">6,700</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>This is the whole point of the client seed. The casino commits to its seed before it knows yours, so it cannot pick a server seed that lands badly for your bets.</p>
+    </section>
+
+    <section id="uniform">
+      <h2>Are the rolls evenly spread?</h2>
+      <p>The 6,700 recorded rolls split into ten bands of 10.00 points each. The top band holds 1,001 outcomes because 100.00 is a possible roll.</p>
+      <div class="table-wrap">
+        <table>
+          <caption>Recorded rolls by band</caption>
+          <thead><tr><th>Roll</th><th class="num">Observed</th><th class="num">Expected</th><th class="num">z</th></tr></thead>
+          <tbody>
+<tr><th>0.00 to 9.99</th><td class="num">655</td><td class="num">669.93</td><td class="num">-0.577</td></tr>
+<tr><th>10.00 to 19.99</th><td class="num">648</td><td class="num">669.93</td><td class="num">-0.847</td></tr>
+<tr><th>20.00 to 29.99</th><td class="num">683</td><td class="num">669.93</td><td class="num">0.505</td></tr>
+<tr><th>30.00 to 39.99</th><td class="num">672</td><td class="num">669.93</td><td class="num">0.080</td></tr>
+<tr><th>40.00 to 49.99</th><td class="num">654</td><td class="num">669.93</td><td class="num">-0.616</td></tr>
+<tr><th>50.00 to 59.99</th><td class="num">617</td><td class="num">669.93</td><td class="num">-2.045</td></tr>
+<tr><th>60.00 to 69.99</th><td class="num">689</td><td class="num">669.93</td><td class="num">0.737</td></tr>
+<tr><th>70.00 to 79.99</th><td class="num">697</td><td class="num">669.93</td><td class="num">1.046</td></tr>
+<tr><th>80.00 to 89.99</th><td class="num">706</td><td class="num">669.93</td><td class="num">1.393</td></tr>
+<tr><th>90.00 to 100.00</th><td class="num">679</td><td class="num">670.60</td><td class="num">0.324</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>The chi square value over ten bands is 9.56 with 9 degrees of freedom, p = 0.388. Nothing unusual. The largest gap is the 50.00 to 59.99 band at z = -2.05, well within chance when you look at ten bands at once.</p>
+      <p>For a bigger sample the script also rolls 1,000,000 times from a fixed demo seed that anyone can reproduce. These are not casino bets, just the same formula run on known inputs. Over 100 bands the chi square value is 115.83 with 99 degrees of freedom, p = 0.119, and the mean roll is 50.0012 against a fair 50.0000. The table is in <a href="data/demo-roll-bands.csv">demo-roll-bands.csv</a>.</p>
+    </section>
+
+    <section id="odds">
+      <h2>Win chance and multiplier</h2>
+      <p>Roll over target T wins on 10,000 minus T outcomes out of 10,001, with T in hundredths. The multiplier is 0.999 divided by the win chance. On every recorded bet the casino served an edge of 0.1%, so the return is 99.9% at any target.</p>
+      <div class="table-wrap">
+        <table>
+          <caption>Roll over targets</caption>
+          <thead><tr><th>Bet</th><th class="num">Winning rolls</th><th class="num">Win chance</th><th class="num">Multiplier</th><th class="num">Return</th></tr></thead>
+          <tbody>
+<tr><th>Over 99.00</th><td class="num">100</td><td class="num">0.9999%</td><td class="num">99.9100x</td><td class="num">99.9000%</td></tr>
+<tr><th>Over 98.00</th><td class="num">200</td><td class="num">1.9998%</td><td class="num">49.9550x</td><td class="num">99.9000%</td></tr>
+<tr><th>Over 95.00</th><td class="num">500</td><td class="num">4.9995%</td><td class="num">19.9820x</td><td class="num">99.9000%</td></tr>
+<tr><th>Over 90.00</th><td class="num">1,000</td><td class="num">9.9990%</td><td class="num">9.9910x</td><td class="num">99.9000%</td></tr>
+<tr><th>Over 75.00</th><td class="num">2,500</td><td class="num">24.9975%</td><td class="num">3.9964x</td><td class="num">99.9000%</td></tr>
+<tr><th>Over 66.66</th><td class="num">3,334</td><td class="num">33.3367%</td><td class="num">2.9967x</td><td class="num">99.9000%</td></tr>
+<tr><th>Over 50.00</th><td class="num">5,000</td><td class="num">49.9950%</td><td class="num">1.9982x</td><td class="num">99.9000%</td></tr>
+<tr><th>Over 49.99</th><td class="num">5,001</td><td class="num">50.0050%</td><td class="num">1.9978x</td><td class="num">99.9000%</td></tr>
+<tr><th>Over 25.00</th><td class="num">7,500</td><td class="num">74.9925%</td><td class="num">1.3321x</td><td class="num">99.9000%</td></tr>
+<tr><th>Over 10.00</th><td class="num">9,000</td><td class="num">89.9910%</td><td class="num">1.1101x</td><td class="num">99.9000%</td></tr>
+<tr><th>Over 2.00</th><td class="num">9,800</td><td class="num">97.9902%</td><td class="num">1.0195x</td><td class="num">99.9000%</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>The multipliers for roll over 99.00 and 98.00 match what the game shows on screen in the audit screenshots, 99.9100 and 49.9550. A longer guide to Duel Dice, including how to check a roll on the site, is <a href="https://whyduel.com/games/dice">here</a>.</p>
+    </section>
+
+    <section id="limits">
+      <h2>What this proves and what it does not</h2>
+      <p>It proves that each recorded roll follows from a server seed whose hash was shown first, a client seed and a nonce, by a fixed public formula. It proves the formula has no modulo bias. It does not prove anything about bets outside the capture. The capture covers roll over only, one account, one currency and one afternoon. Roll under follows the mirror rule, roll below the target, but no roll under bet was recorded.</p>
+      <p>Provably fair also says nothing about the house edge. A game can be perfectly verifiable and still have a large edge. Here the edge is visible in the multiplier, 0.1% on every recorded bet, and the return table above follows from it.</p>
+    </section>
+
+    <section id="sources">
+      <h2>Files, sources and related data</h2>
+      <div class="table-wrap">
+        <table>
+          <caption>Files</caption>
+          <thead><tr><th>File</th><th>What it holds</th></tr></thead>
+          <tbody>
+<tr><th class="file"><a href="data/bets.csv">data/bets.csv</a></th><td>All 6,700 bets: seeds, nonce, target, recorded and computed roll, and a 1 or 0 for each check.</td></tr>
+<tr><th class="file"><a href="data/seeds.csv">data/seeds.csv</a></th><td>The 134 server seeds with their hash, client seed, bet count and nonce range.</td></tr>
+<tr><th class="file"><a href="data/verification-summary.csv">data/verification-summary.csv</a></th><td>Totals for every check, plus the chi square results.</td></tr>
+<tr><th class="file"><a href="data/tamper-test.csv">data/tamper-test.csv</a></th><td>Matches with one input changed.</td></tr>
+<tr><th class="file"><a href="data/captured-roll-bands.csv">data/captured-roll-bands.csv</a></th><td>Recorded rolls in ten bands.</td></tr>
+<tr><th class="file"><a href="data/demo-roll-bands.csv">data/demo-roll-bands.csv</a></th><td>1,000,000 demo seed rolls in 100 bands.</td></tr>
+<tr><th class="file"><a href="data/roll-over-targets.csv">data/roll-over-targets.csv</a></th><td>Win chance, multiplier and return for common targets.</td></tr>
+<tr><th class="file"><a href="code/pfdice.py">code/pfdice.py</a></th><td>The verifier. Python standard library only.</td></tr>
+<tr><th class="file"><a href="code/build_data.py">code/build_data.py</a></th><td>Rebuilds every CSV from the pinned capture file in about three seconds.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <ol class="sources">
+        <li><span class="n">1.</span> duel.com, Provably Fair page, Overview tab. Server seed, client seed, nonce and the SHA-256 commitment, quoted above.</li>
+        <li><span class="n">2.</span> ProvablyFair.org, <a href="https://github.com/ProvablyFair-org/duel-dice">duel-dice audit repo</a>, commit 5856c4b, MIT license. The 6,700 bet capture, the clean room algorithm specification in docs/ALGORITHM.md and the game screenshots.</li>
+        <li><span class="n">3.</span> Kaggle dataset, <a href="https://www.kaggle.com/datasets/makedatskrilla/provably-fair-dice-6700-verified-rolls">Provably Fair Dice: 6,700 Verified Rolls</a>. The same CSV files.</li>
+        <li><span class="n">4.</span> Kaggle notebook, <a href="https://www.kaggle.com/code/makedatskrilla/verify-a-provably-fair-dice-roll-in-python">Verify a Provably Fair Dice Roll in Python</a>. The verifier run on the dataset, with charts.</li>
+        <li><span class="n">5.</span> <a href="https://makedatskrilla.github.io/house-edge-index/">House Edge Index</a>. Sourced house edge and RTP figures for blackjack, roulette, video poker, slots and more.</li>
+        <li><span class="n">6.</span> <a href="https://makedatskrilla.github.io/video-poker-paytables/">Video Poker Paytables</a>. Exact Jacks or Better returns and hold mistake costs.</li>
+        <li><span class="n">7.</span> <a href="https://makedatskrilla.github.io/blackjack-strategy-cost/">Blackjack Strategy Cost</a>. Computed blackjack strategy charts and what each mistake costs.</li>
+      </ol>
+    </section>
+
+    <footer>
+      <p>This is an independent data project. It is not affiliated with, endorsed by or operated by any casino.</p>
+      <p>Data, code and page text are licensed under <a href="https://creativecommons.org/licenses/by/4.0/">Creative Commons Attribution 4.0 International</a>. The bet capture inside data/ comes from ProvablyFair.org under the MIT license. Please credit "Provably Fair Dice" and link back to this page when you reuse the tables.</p>
+    </footer>
+  </div>
+</body>
+</html>

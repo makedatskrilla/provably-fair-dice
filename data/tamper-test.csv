@@ -1,0 +1,6 @@
+inputs_used,rolls_matching_record,bets,match_pct,expected_matches_by_chance
+original inputs,6700,6700,100.00,0.67
+"client seed, last character changed",0,6700,0.00,0.67
+nonce plus one,0,6700,0.00,0.67
+"server seed, last hex digit changed",0,6700,0.00,0.67
+plain SHA-256 instead of HMAC,0,6700,0.00,0.67
